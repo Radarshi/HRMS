@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+//////////////////////
+// ENUMS
+//////////////////////
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  HR
+  MANAGER
+  EMPLOYEE
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum LeaveStatus {
+  APPLIED
+  APPROVED
+  REJECTED
+}
+
+//////////////////////
+// CORE MODELS
+//////////////////////
+
+model Client {
+  id   String @id @default(uuid())
+  name String
+  code String @unique
+
+  users      UserClient[]
+  employees  Employee[]
+  leaveTypes LeaveType[]
+
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+
+  clients UserClient[]
+
+  createdAt DateTime @default(now())
+}
+
+model UserClient {
+  id       String @id @default(uuid())
+  userId   String
+  clientId String
+  role     Role
+
+  user   User   @relation(fields: [userId], references: [id])
+  client Client @relation(fields: [clientId], references: [id])
+
+  @@unique([userId, clientId])
+}
+
+//////////////////////
+// EMPLOYEE
+//////////////////////
+
+model Employee {
+  id       String @id @default(uuid())
+  name     String
+  code     String
+  clientId String
+
+  client     Client          @relation(fields: [clientId], references: [id])
+  attendance AttendanceDay[]
+  leaves     LeaveRequest[]
+
+  createdAt DateTime @default(now())
+}
+
+//////////////////////
+// ATTENDANCE (SIMPLE)
+//////////////////////
+
+model AttendanceDay {
+  id         String           @id @default(uuid())
+  employeeId String
+  date       DateTime
+  status     AttendanceStatus
+
+  employee Employee @relation(fields: [employeeId], references: [id])
+
+  @@unique([employeeId, date])
+}
+
+//////////////////////
+// LEAVE (SIMPLE)
+//////////////////////
+
+model LeaveType {
+  id       String @id @default(uuid())
+  name     String
+  clientId String
+
+  client   Client         @relation(fields: [clientId], references: [id])
+  requests LeaveRequest[]
+}
+
+model LeaveRequest {
+  id          String      @id @default(uuid())
+  employeeId  String
+  leaveTypeId String
+  startDate   DateTime
+  endDate     DateTime
+  status      LeaveStatus
+
+  employee  Employee  @relation(fields: [employeeId], references: [id])
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id])
+
+  createdAt DateTime @default(now())
+}
